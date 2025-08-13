@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Dashboard Interactivo — vt_extempo</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/theme/white.min.css" id="theme">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<style>
+  body { margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Arial; color:#e6e8ee; background:#0b1020; }
+  header { padding:24px 24px 8px; background:linear-gradient(to bottom, rgba(11,16,32,.95), rgba(11,16,32,.6), transparent); position:sticky; top:0; z-index:10; }
+  .title { font-weight:800; font-size:28px; }
+  .subtitle { color:#a7b0c3; font-size:13px; }
+  .container { display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap:16px; padding:16px 24px 24px; max-width:1600px; margin:0 auto; }
+  .card { background:#121830; border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:12px; box-shadow:0 10px 24px rgba(0,0,0,.25); }
+  .card h3 { margin:6px 8px 10px; font-size:16px; color:#fff; }
+  .plot { width:100%; height:420px; }
+  .slides-wrap { border-top:1px solid rgba(255,255,255,.06); margin-top:12px; background:#0c1226; }
+  .slides-title { padding:20px 24px 0 24px; font-size:20px; font-weight:700; }
+  .notice { background:#0e1734; border:1px dashed rgba(255,255,255,.2); padding:10px 12px; border-radius:10px; color:#c9d3ea; font-size:12px; margin:0 24px 12px; }
+  code { background:rgba(255,255,255,.08); padding:2px 6px; border-radius:6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">Dashboard Interactivo — vt_extempo</div>
+  <div class="subtitle">Generado: 2025-08-13 00:00:05 • Carga figuras desde <code>figs.json</code></div>
+</header>
+<div class="notice">
+  Si no ves gráficos, genera <code>figs.json</code> con <code>export_figs.py</code> y colócalo junto a este <code>index.html</code>. 
+  También puedes ponerlo en GitHub Pages en la misma carpeta.
+</div>
+<main>
+<section class="container" id="cards">
+  <!-- Cards rendered by JS -->
+</section>
+
+<section class="slides-wrap">
+  <div class="slides-title">Diapositivas de análisis</div>
+  <div class="reveal">
+    <div class="slides" id="slides">
+      <!-- Slides rendered by JS -->
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+async function loadJSON(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error('No se pudo cargar ' + path);
+  return res.json();
+}
+
+function cardTemplate(fig) {
+  const id = fig.id;
+  const title = fig.title || id;
+  return `
+  <article class="card">
+    <h3>${title}</h3>
+    <div id="${id}" class="plot"></div>
+  </article>`;
+}
+
+function slideTemplate(fig) {
+  const title = fig.title || fig.id;
+  const bullets = fig.analysis && fig.analysis.length ? fig.analysis : [
+    "Observa tendencias, picos y outliers en relación al objetivo del análisis."
+  ];
+  return `
+  <section>
+    <h2>${title}</h2>
+    <ul>${bullets.map(b => `<li>${b}</li>`).join('')} </ul>
+  </section>`;
+}
+
+(async () => {
+  let data;
+  try {
+    data = await loadJSON('figs.json');
+  } catch (e) {
+    console.warn(e);
+    document.getElementById('cards').innerHTML = '<div class="notice">Falta <code>figs.json</code>. Genera las figuras con <code>export_figs.py</code>.</div>';
+    return;
+  }
+
+  const container = document.getElementById('cards');
+  container.innerHTML = data.figures.map(cardTemplate).join('');
+
+  // Render Plotly charts
+  for (const f of data.figures) {
+    const spec = (typeof f.json === 'string') ? JSON.parse(f.json) : f.json;
+    await Plotly.newPlot(f.id, spec.data, spec.layout, spec.config);
+  }
+
+  // Build slides
+  const slides = document.getElementById('slides');
+  slides.innerHTML = data.figures.map(slideTemplate).join('');
+
+  Reveal.initialize({ hash: true, slideNumber: true, transition: 'slide' });
+})();
+</script>
+</body>
+</html>
